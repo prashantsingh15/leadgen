@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Lead Generator — Sync Search{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Find Leads (Sync Mode)</h2>
+    <p class="subtitle">This page is optimized for serverless deployments like Vercel. The search runs in a single request and returns the Excel file directly.</p>
+
+    <form id="syncForm" action="{{ url_for('search_sync') }}" method="POST">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="country">Country <span class="required">*</span></label>
+                <input type="text" id="country" name="country" placeholder="e.g. India, Ethiopia, USA" required>
+            </div>
+
+            <div class="form-group">
+                <label for="state">State / Province</label>
+                <input type="text" id="state" name="state" placeholder="e.g. Bihar, Maharashtra">
+            </div>
+
+            <div class="form-group">
+                <label for="city">City <span class="required">*</span></label>
+                <input type="text" id="city" name="city" placeholder="e.g. Patna, Mumbai, Addis Ababa" required>
+            </div>
+
+            <div class="form-group">
+                <label for="business_type">Business Type / Category <span class="required">*</span></label>
+                <input type="text" id="business_type" name="business_type" placeholder="e.g. Dentist, Coaching, Hotel" required>
+            </div>
+
+            <div class="form-group">
+                <label for="target_count">Target Lead Count</label>
+                <select id="target_count" name="target_count">
+                    <option value="50">50 leads</option>
+                    <option value="100" selected>100 leads</option>
+                    <option value="250">250 leads</option>
+                    <option value="500">500 leads</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+                <input type="checkbox" name="require_no_website">
+                <span>Only businesses WITHOUT a website (great for web-dev outreach)</span>
+            </label>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+                <input type="checkbox" name="enable_website_scrape">
+                <span>Scrape websites for emails & WhatsApp numbers (slower; may cause timeout on Vercel)</span>
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+            📥 Generate & Download Excel
+        </button>
+    </form>
+</div>
+
+<div class="info-section">
+    <h3>⚠️ Serverless Timeout Warning</h3>
+    <p>Vercel Hobby/Pro plans have execution time limits. If you need 250–500 leads reliably, use the local/async version or deploy on Render/Railway instead.</p>
+</div>
+
+<a href="{{ url_for('index') }}" class="btn btn-secondary">← Use Async Mode (Local)</a>
+
+<script>
+    document.getElementById('syncForm').addEventListener('submit', function() {
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Searching... please wait';
+    });
+</script>
+{% endblock %}

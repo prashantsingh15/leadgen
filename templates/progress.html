@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Lead Generator — Progress{% endblock %}
+
+{% block content %}
+<div class="card progress-card">
+    <h2>⏳ Searching Leads</h2>
+    <p class="subtitle" id="statusMessage">Initializing search...</p>
+
+    <div class="progress-bar-container">
+        <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid">
+        <div class="stat">
+            <span class="stat-value" id="queriesDone">0</span>
+            <span class="stat-label">Queries Done</span>
+        </div>
+        <div class="stat">
+            <span class="stat-value" id="placesFound">0</span>
+            <span class="stat-label">Places Found</span>
+        </div>
+        <div class="stat">
+            <span class="stat-value" id="detailsDone">0</span>
+            <span class="stat-label">Details Fetched</span>
+        </div>
+        <div class="stat">
+            <span class="stat-value" id="leadsReady">0</span>
+            <span class="stat-label">Leads Ready</span>
+        </div>
+    </div>
+
+    <div id="errorBox" class="error-box" style="display: none;"></div>
+
+    <div id="downloadBox" class="download-box" style="display: none;">
+        <p>🎉 Your leads are ready!</p>
+        <a id="downloadLink" href="#" class="btn btn-success">📥 Download Excel</a>
+    </div>
+
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">← New Search</a>
+</div>
+
+<script>
+    const jobId = "{{ job.id }}";
+    const statusMessage = document.getElementById('statusMessage');
+    const progressBar = document.getElementById('progressBar');
+    const queriesDone = document.getElementById('queriesDone');
+    const placesFound = document.getElementById('placesFound');
+    const detailsDone = document.getElementById('detailsDone');
+    const leadsReady = document.getElementById('leadsReady');
+    const errorBox = document.getElementById('errorBox');
+    const downloadBox = document.getElementById('downloadBox');
+    const downloadLink = document.getElementById('downloadLink');
+
+    let pollingInterval;
+
+    async function checkStatus() {
+        try {
+            const res = await fetch('/status/' + jobId);
+            const data = await res.json();
+
+            if (!data.success) {
+                showError(data.error || 'Job not found.');
+                clearInterval(pollingInterval);
+                return;
+            }
+
+            const job = data.job;
+            const progress = job.progress || {};
+
+            statusMessage.textContent = progress.message || job.status;
+            queriesDone.textContent = progress.queries_done || 0;
+            placesFound.textContent = progress.places_found || 0;
+            detailsDone.textContent = progress.details_done || 0;
+            leadsReady.textContent = progress.leads_ready || 0;
+
+            // Estimate progress
+            let percent = 0;
+            const queriesTotal = progress.queries_total || 1;
+            const detailsTotal = progress.details_total || 1;
+
+            if (job.status === 'completed') {
+                percent = 100;
+            } else if (progress.stage === 'searching_text' || progress.stage === 'searching_nearby') {
+                percent = Math.min(45, Math.round((progress.queries_done / queriesTotal) * 45));
+            } else if (progress.stage === 'fetching_details') {
+                percent = 45 + Math.min(55, Math.round((progress.details_done / detailsTotal) * 55));
+            }
+            progressBar.style.width = percent + '%';
+
+            if (job.status === 'completed') {
+                clearInterval(pollingInterval);
+                downloadLink.href = '/download/' + jobId;
+                downloadBox.style.display = 'block';
+                statusMessage.textContent = 'Search completed successfully!';
+                progressBar.style.width = '100%';
+            } else if (job.status === 'failed') {
+                clearInterval(pollingInterval);
+                showError(job.error || 'Search failed. Please try again.');
+                progressBar.style.width = '0%';
+            }
+
+        } catch (err) {
+            console.error('Polling error:', err);
+        }
+    }
+
+    function showError(message) {
+        errorBox.textContent = message;
+        errorBox.style.display = 'block';
+    }
+
+    checkStatus();
+    pollingInterval = setInterval(checkStatus, 2000);
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Lead Generator — Search{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Find Leads</h2>
+    <form id="leadForm" action="{{ url_for('start') }}" method="POST">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="country">Country <span class="required">*</span></label>
+                <input type="text" id="country" name="country" placeholder="e.g. India, Ethiopia, USA" required>
+            </div>
+
+            <div class="form-group">
+                <label for="state">State / Province</label>
+                <input type="text" id="state" name="state" placeholder="e.g. Bihar, Maharashtra">
+            </div>
+
+            <div class="form-group">
+                <label for="city">City <span class="required">*</span></label>
+                <input type="text" id="city" name="city" placeholder="e.g. Patna, Mumbai, Addis Ababa" required>
+            </div>
+
+            <div class="form-group">
+                <label for="business_type">Business Type / Category <span class="required">*</span></label>
+                <input type="text" id="business_type" name="business_type" placeholder="e.g. Dentist, Coaching, Hotel, Restaurant" required>
+            </div>
+
+            <div class="form-group">
+                <label for="target_count">Target Lead Count</label>
+                <select id="target_count" name="target_count">
+                    <option value="100">100 leads</option>
+                    <option value="250">250 leads</option>
+                    <option value="500" selected>500 leads</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+                <input type="checkbox" name="require_no_website">
+                <span>Only businesses WITHOUT a website (great for web-dev outreach)</span>
+            </label>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+                <input type="checkbox" name="enable_website_scrape" checked>
+                <span>Scrape websites for emails & WhatsApp numbers (slower but richer data)</span>
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+            🚀 Generate Leads
+        </button>
+    </form>
+</div>
+
+<div class="info-section">
+    <h3>Deploying on Vercel?</h3>
+    <p>Use <a href="{{ url_for('sync_index') }}">Sync Mode</a> instead. Vercel cannot run background jobs, so the search happens in one request and returns the Excel file directly.</p>
+</div>
+
+<div class="info-section">
+    <h3>How it works</h3>
+    <ul>
+        <li>🔍 Runs multiple search variations + nearby grid searches to maximize unique results.</li>
+        <li>📍 Uses geocoding to focus on your target city.</li>
+        <li>📇 Fetches phone, website, rating, and address for each business.</li>
+        <li>📧 Optionally scrapes websites to find emails and WhatsApp numbers.</li>
+        <li>📥 Downloads a styled Excel file when ready.</li>
+    </ul>
+    <p class="note"><strong>Note:</strong> Deep searches (250–500 leads) can take 5–15 minutes. Please keep the page open.</p>
+</div>
+
+<script>
+    document.getElementById('leadForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Starting search...';
+
+        const formData = new FormData(this);
+
+        try {
+            const response = await fetch(this.action, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                window.location.href = '/progress/' + data.job_id;
+            } else {
+                alert(data.error || 'Something went wrong.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 Generate Leads';
+            }
+        } catch (err) {
+            alert('Failed to start search: ' + err.message);
+            submitBtn.disabled = false;
+            submitBtn.textContent = '🚀 Generate Leads';
+        }
+    });
+</script>
+{% endblock %}
