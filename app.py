@@ -10,7 +10,7 @@ import os
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, send_file, redirect, url_for
 
-from worker import start_job, get_job, DOWNLOADS_DIR
+from worker import start_job, get_job, get_downloads_dir
 from search_engine import deep_search, validate_api_key
 from excel_exporter import export_to_excel
 
@@ -21,6 +21,12 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY", "lead-gen-secret-key-change-me")
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/health")
+def health():
+    """Simple health check endpoint for Vercel."""
+    return jsonify({"status": "ok"}), 200
 
 
 @app.route("/start", methods=["POST"])
@@ -137,7 +143,7 @@ def search_sync():
         safe_business = "".join(c if c.isalnum() else "_" for c in business_type.lower())
         safe_city = "".join(c if c.isalnum() else "_" for c in city.lower())
         file_name = f"leads_{safe_business}_in_{safe_city}_{timestamp}.xlsx"
-        file_path = os.path.join(DOWNLOADS_DIR, file_name)
+        file_path = os.path.join(get_downloads_dir(), file_name)
 
         export_to_excel(leads, file_path)
 

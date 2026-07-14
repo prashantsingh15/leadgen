@@ -15,6 +15,9 @@ IMPORTANT:
 import os
 import sys
 
+# Mark as serverless deployment
+os.environ.setdefault("VERCEL", "1")
+
 # Add parent directory to path so we can import app modules
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

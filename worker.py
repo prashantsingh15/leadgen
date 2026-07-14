@@ -4,6 +4,9 @@ Background Worker
 =================
 Manages lead-generation jobs in background threads and reports progress.
 No external task queue (Redis/Celery) is required.
+
+NOTE: Background threads do NOT work reliably on serverless platforms like Vercel.
+Use the synchronous endpoint (/search-sync) for Vercel deployments.
 """
 
 import os
@@ -19,8 +22,24 @@ from excel_exporter import export_to_excel
 _jobs = {}
 _jobs_lock = threading.Lock()
 
-DOWNLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "downloads")
-os.makedirs(DOWNLOADS_DIR, exist_ok=True)
+# Use /tmp on serverless platforms (Vercel), otherwise use project downloads folder.
+# Override with DOWNLOADS_DIR env var if needed.
+DEFAULT_DOWNLOADS_DIR = os.getenv("DOWNLOADS_DIR")
+if not DEFAULT_DOWNLOADS_DIR:
+    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        DEFAULT_DOWNLOADS_DIR = "/tmp/leadgen_downloads"
+    else:
+        DEFAULT_DOWNLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "downloads")
+
+
+def _ensure_downloads_dir():
+    """Lazily create the downloads directory when needed."""
+    os.makedirs(DEFAULT_DOWNLOADS_DIR, exist_ok=True)
+    return DEFAULT_DOWNLOADS_DIR
+
+
+def get_downloads_dir():
+    return _ensure_downloads_dir()
 
 
 def get_job(job_id):
@@ -128,11 +147,12 @@ def _run_job(job_id, business_type, city, state, country, target_count,
             _update_job(job_id, {"status": "failed", "error": "No leads found for the given criteria."})
             return
 
+        downloads_dir = get_downloads_dir()
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_business = "".join(c if c.isalnum() else "_" for c in business_type.lower())
         safe_city = "".join(c if c.isalnum() else "_" for c in city.lower())
         file_name = f"leads_{safe_business}_in_{safe_city}_{timestamp}.xlsx"
-        file_path = os.path.join(DOWNLOADS_DIR, file_name)
+        file_path = os.path.join(downloads_dir, file_name)
 
         export_to_excel(leads, file_path)
 
